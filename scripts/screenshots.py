@@ -305,11 +305,18 @@ GIFS = [
 ]
 FPS = 15
 # The CSS animations are paused and stepped frame by frame over a 6 s loop, in which every animation of the header
-# runs a whole number of its cycles, so every GIF loops seamlessly whatever the machine's speed.
+# runs a whole number of its cycles, so every GIF loops seamlessly whatever the machine's speed. The animations are
+# taken from each root (the document and every shadow root): a root's getAnimations() also returns those of
+# ::before / ::after, which an element's own getAnimations() leaves out (they kept running in the capture).
 LOOP = 6000
 FREEZE = """({f, loop}) => {
-  const walk = (node) => [...node.querySelectorAll("*")].flatMap((el) => [...el.getAnimations(), ...(el.shadowRoot ? walk(el.shadowRoot) : [])]);
-  for (const a of walk(document)) {
+  const all = new Set();
+  const walk = (root) => {
+    for (const a of root.getAnimations()) all.add(a);
+    for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  walk(document);
+  for (const a of all) {
     const d = a.effect.getTiming().duration;
     a.pause();
     a.currentTime = (10 + f * Math.max(1, Math.round(loop / d))) * d;
@@ -412,7 +419,10 @@ def main():
     out_dir.mkdir(exist_ok=True)
     with sync_playwright() as p:
         # CHROMIUM_PATH: an already installed Chromium, instead of the one `playwright install` downloads.
-        browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+        # --disable-partial-raster: redraw whole tiles, so anti-aliased edges do not depend on the frames drawn before.
+        browser = p.chromium.launch(
+            executable_path=os.environ.get("CHROMIUM_PATH") or None, args=["--disable-partial-raster"]
+        )
         context = browser.new_context(
             device_scale_factor=2,
             viewport={"width": 1000, "height": 2400},
