@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.8 - 2026-12-10
+
+### Fixes
+- Translations: a card built before its language file had loaded (masonry view, cached view, cold start of the companion app) is now redrawn in its language too, attached to the page or not. A language file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is preloaded along with the page's. The visual editor relabels its fields once the translations are in.
+- Buttons follow the ha-* charter: an outline on a see-through face (Renew, the confirmation's Cancel), a rule's On / Off button with the outline and text of its state colour, the confirmation's button in red; 18 px radius, 13 px text, hover tints the face lightly.
+
 ## 2.5.7 - 2026-12-10
 
 ### Fixes

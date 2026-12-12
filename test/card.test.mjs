@@ -433,7 +433,8 @@ const TEXT_ON_STATE = [
   ['mini', '.r.pill', '.r.pill', ['ok', 'warn', 'crit']],
   // Edge cases: a chip without a state class (its colour falls back to --zx-ok), and the hovered pills.
   ['card', '.chip', '.chip', ['none']],
-  ['card', '.icon-btn.rule-btn', '.icon-btn.rule-btn:hover', ['ok', 'crit']],
+  ['card', '.icon-btn.rule-btn', '.icon-btn.rule-btn:not(:disabled):hover', ['ok', 'crit']],
+  ['card', '.modal-actions .btn.primary', '.modal-actions .btn.primary:hover', ['crit']],
   ['mini', '.r.pill', '.r.pill:hover', ['ok', 'warn', 'crit']],
   // The confirmation's main button (its --c is set by the rule itself, on the popup's card-coloured background).
   ['card', '.modal-actions .btn.primary', '.modal-actions .btn.primary', ['crit']],
@@ -1508,4 +1509,22 @@ test("the status pill is measured only once <ha-card> has drawn its content", as
   const once = asked.length;
   card._fitPill();
   assert.equal(asked.length, once * 2, "then measured right away, with no wait");
+});
+
+test('charter: no filled button — an outline on a see-through face, at rest and in the confirmation', () => {
+  const css = ReverseProxyCard.CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  // Every rule that styles a button (outside of hover) leaves its face see-through.
+  for (const [, sel, body] of css.matchAll(/([^{}]*(?:\.icon-btn|\.modal-actions \.btn)[^{}]*)\{([^}]*)\}/g)) {
+    if (/:hover/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.equal(bg[1].trim(), 'transparent', `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  for (const sel of ['.icon-btn', '.modal-actions .btn']) {
+    assert.match(decl(css, sel, 'border'), /^1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)$/, sel);
+    assert.equal(decl(css, sel, 'border-radius'), '18px', sel);
+    assert.equal(decl(css, sel, 'font-size'), '13px', sel);
+  }
+  assert.match(decl(css, '.icon-btn.rule-btn', 'border-color'), /var\(--c\) 60%/);
+  assert.match(decl(css, '.modal-actions .btn.primary', 'border-color'), /var\(--c\) 60%/);
+  assert.equal(decl(css, '.tile', 'border-radius'), '10px');
 });

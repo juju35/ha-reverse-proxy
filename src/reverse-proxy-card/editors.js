@@ -72,12 +72,15 @@ export class ReverseProxyCardEditor extends HTMLElement {
       this._form.addEventListener("value-changed", this._valueChanged.bind(this));
       this.appendChild(this._form);
     }
-    // The labels follow the language picked in the editor: rebuilt only when it changes.
+    // The labels follow the language picked in the editor: rebuilt only when they change, the translated schema
+    // included, e.g. once the language's translations have loaded after a first render in English.
     const lang = ReverseProxyCard.langOfHass(this._hass, this._config);
-    if (lang !== this._lang) {
-      this._lang = lang;
-      const t = (key) => ReverseProxyCard.I18N[lang][key]?.replaceAll("{proxy}", "Zoraxy / Traefik / Nginx Proxy Manager");
-      this._form.schema = this.constructor.schema(t);
+    const t = (key) => ReverseProxyCard.I18N[lang][key]?.replaceAll("{proxy}", "Zoraxy / Traefik / Nginx Proxy Manager");
+    const schema = this.constructor.schema(t);
+    const key = JSON.stringify([lang, schema, t("ed_entity_prefix")]);
+    if (key !== this._schemaKey) {
+      this._schemaKey = key;
+      this._form.schema = schema;
       this._form.computeLabel = (field) => t(`ed_${field.name}`) || field.name;
       this._form.computeHelper = (field) => t(`ed_${field.name}_helper`);
     }
