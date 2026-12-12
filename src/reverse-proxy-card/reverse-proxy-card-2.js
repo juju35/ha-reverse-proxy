@@ -225,14 +225,17 @@ export class ReverseProxyCard extends HTMLElement {
     .domain-link:hover { text-decoration: underline; }
     .sec-header:focus-visible, .domain-link:focus-visible { outline: 2px solid var(--zx-accent); outline-offset: 2px; border-radius: 4px; }
     .empty { color: var(--secondary-text-color); font-size: 13px; padding: 4px 0; margin: 0; }
-    /* Neutral button (renew); a proxy rule's On / Off button is tinted with its state colour. */
-    .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
-                border: 1px solid transparent; border-radius: 10px; padding: 4px 8px; font-family: inherit;
-                font-size: 12px; font-weight: 500; color: var(--primary-text-color); transition: background .15s;
-                background: var(--secondary-background-color, rgba(127,127,127,.12)); }
-    .icon-btn:hover { background: color-mix(in srgb, var(--primary-text-color) 8%, var(--secondary-background-color, transparent)); }
-    .icon-btn.rule-btn { color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color)); background: color-mix(in srgb, var(--c) 16%, transparent); }
-    .icon-btn.rule-btn:hover { background: color-mix(in srgb, var(--c) 24%, transparent); }
+    /* No filled button (ha-* charter): an outline on a see-through face. Neutral button (renew); a proxy rule's
+       On / Off button takes the outline and the text of its state colour. The 13 px text keeps the 14 px line of the
+       former 12 px one, so the buttons keep their height. */
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; box-sizing: border-box;
+                border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); border-radius: 18px; padding: 4px 10px;
+                font-family: inherit; font-size: 13px; line-height: 14px; font-weight: 500; color: var(--primary-text-color); transition: background .15s;
+                background: transparent; }
+    .icon-btn:not(:disabled):hover { background: color-mix(in srgb, var(--zx-accent) 8%, transparent); border-color: color-mix(in srgb, var(--zx-accent) 40%, transparent); }
+    .icon-btn.rule-btn { color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+    .icon-btn.rule-btn .icon { color: var(--c); }
+    .icon-btn.rule-btn:not(:disabled):hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
     .icon-btn:disabled { opacity: .5; cursor: not-allowed; }
     .icon-btn.busy { color: var(--zx-warn); }
     /* In-card confirmation (turning port 80 or a proxy rule off), as in the other ha-* cards: a backdrop over the
@@ -245,10 +248,14 @@ export class ReverseProxyCard extends HTMLElement {
              display: flex; flex-direction: column; gap: 12px; }
     .modal .msg { font-size: 14px; line-height: 1.4; overflow-wrap: break-word; }
     .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-    .modal-actions .btn { border: none; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
-                          background: var(--secondary-background-color, rgba(127,127,127,.12)); color: var(--primary-text-color); }
-    .modal-actions .btn.primary { --c: var(--zx-crit); background: color-mix(in srgb, var(--c) 15%, transparent);
-                                  color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color)); }
+    .modal-actions .btn { box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);
+                          border-radius: 18px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+                          background: transparent; color: var(--primary-text-color); }
+    .modal-actions .btn:hover { background: color-mix(in srgb, var(--zx-accent) 8%, transparent); border-color: color-mix(in srgb, var(--zx-accent) 40%, transparent); }
+    /* The confirmation turns something off: its button is the danger one, red outline and text. */
+    .modal-actions .btn.primary { --c: var(--zx-crit); border-color: color-mix(in srgb, var(--c) 60%, transparent);
+                                  color: color-mix(in srgb, var(--c) 40%, var(--primary-text-color, #212121)); }
+    .modal-actions .btn.primary:hover { background: color-mix(in srgb, var(--c) 8%, transparent); border-color: color-mix(in srgb, var(--c) 40%, transparent); }
     .modal-actions .btn:focus-visible { outline: 2px solid var(--zx-accent); outline-offset: 2px; }
     /* Narrow card (the mini card's full view at 4 columns): smaller logo and gaps, the status pill shows its dot
        only (its text stays in its title and for screen readers), the controls go one per line. */
