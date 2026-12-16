@@ -43,7 +43,10 @@ class ProxyIssues:
         self.entry_id = coordinator.config_entry.entry_id
         # Since when each rule's upstreams have been offline at every check.
         self._offline_since: dict[str, datetime] = {}
-        self._raised: set[str] = set()
+        prefixes = (self._id("certificate", ""), self._id("upstream", ""))
+        self._raised = {
+            key for domain, key in ir.async_get(hass).issues if domain == DOMAIN and key.startswith(prefixes)
+        }
 
     def _id(self, kind: str, domain: str) -> str:
         return f"{kind}_{self.entry_id}_{domain}"
