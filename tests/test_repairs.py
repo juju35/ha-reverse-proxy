@@ -80,3 +80,21 @@ async def test_issues_removed_with_the_entry(hass, aioclient_mock, entry):  # no
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert not _issues(hass)
+
+
+async def test_reload_clears_only_renewed_certificates(hass, aioclient_mock, entry):  # noqa: F811
+    key = f"certificate_{entry.entry_id}_a.example.org"
+    other = "certificate_other_a.example.org"
+    for issue_id in (key, other):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="certificate_expiring",
+        )
+    mock_zoraxy(aioclient_mock)
+    await _setup(hass, entry)
+    assert key not in _issues(hass)
+    assert other in _issues(hass)

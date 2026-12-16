@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.1 - 2026-12-17
+
+### Fixes
+- Reconcile existing certificate and upstream repairs after reload or restart (#96).
+
 ## 2.6.0 - 2026-12-13
 
 ### Features
