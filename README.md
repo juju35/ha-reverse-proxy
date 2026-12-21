@@ -28,7 +28,7 @@ Home Assistant integration and Lovelace cards for your reverse proxy — [Zoraxy
 
 ## Supported reverse proxies
 
-| | Zoraxy (v3.3.2+) | Traefik (v2 / v3) | Nginx Proxy Manager (v2) |
+| | Zoraxy (v3.3.2+) | Traefik (v2 / v3) | Nginx Proxy Manager (v2), NPMplus |
 |---|---|---|---|
 | Proxy status, TLS flag, inbound port | ✓ | ✓ (`/api/overview`, entrypoints) | ✓ (`/api/`; 443 once a host has a certificate, else 80) |
 | Proxy rules, active rules | ✓ | ✓ (HTTP routers, Traefik's own `@internal` ones aside) | ✓ proxy hosts (first domain name) |
@@ -39,7 +39,7 @@ Home Assistant integration and Lovelace cards for your reverse proxy — [Zoraxy
 | HTTPS redirect, port 80, dev mode switches | ✓ | — (API read-only) | — (per host in NPM) |
 | TLS certificates, expiry, ACME renewal | ✓ | — (not exposed by the API: `acme.json`) | ✓ (renewal: Let's Encrypt certificates) |
 | Enable / disable a rule | ✓ (`reverse_proxy.toggle_proxy_rule`) | — (API read-only) | ✓ (`reverse_proxy.toggle_proxy_rule`) |
-| Login | Zoraxy account | none, or HTTP basic auth (dashboard behind a `basicAuth` middleware) | NPM account (email and password, without two-factor authentication) |
+| Login | Zoraxy account | none, or HTTP basic auth (dashboard behind a `basicAuth` middleware) | NPM account (email and password, without two-factor authentication); NPMplus works the same way (its token cookie is handled by the integration) |
 
 The cards only show the controls the proxy has.
 
