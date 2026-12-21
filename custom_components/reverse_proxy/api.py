@@ -71,11 +71,18 @@ class LoginClient(ProxyClient):
         self._lock = asyncio.Lock()
 
     async def _request(
-        self, method: str, endpoint: str, *, timeout: float = 15, **kwargs: Any
+        self,
+        method: str,
+        endpoint: str,
+        *,
+        timeout: float = 15,
+        cookies_out: dict[str, str] | None = None,
+        **kwargs: Any,
     ) -> tuple[int, str, str, str]:
         """Send one request; return status, final URL path, content type and body.
 
-        The body is read under the timeout and the response is always released.
+        The body is read under the timeout and the response is always released. When `cookies_out` is given, the
+        cookies the response set are copied into it (name to raw value).
         """
         try:
             async with (
@@ -83,6 +90,8 @@ class LoginClient(ProxyClient):
                 self._session.request(method, f"{self.host}{endpoint}", allow_redirects=True, **kwargs) as resp,
             ):
                 body = await resp.text()
+                if cookies_out is not None:
+                    cookies_out.update({name: morsel.value for name, morsel in resp.cookies.items()})
                 return resp.status, resp.url.path, resp.headers.get("Content-Type", ""), body
         except TimeoutError as err:
             raise ProxyError(f"Timeout while calling {self.BRAND} ({self.host})") from err
@@ -263,20 +272,34 @@ class NpmClient(LoginClient):
 
     The token comes from POST /api/tokens with the account's email and password; it lasts a day by default. A 401
     means it expired: the client asks for a new one once and retries.
+
+    NPMplus (a fork) does not return the token in the body: it sets it in the signed httpOnly cookie
+    `__Host-Http-token` and reads only that cookie on every route, never the Authorization header. The client then
+    keeps the cookie value and sends it back verbatim in a Cookie header (the session's cookie jar also stores it,
+    but an explicit header does not depend on the jar's secure / IP-host rules). An expired NPMplus token answers
+    401 or 403.
     """
 
     BRAND = "Nginx Proxy Manager"
+    COOKIE_NAME = "__Host-Http-token"
 
     def __init__(self, session: aiohttp.ClientSession, host: str, username: str, password: str) -> None:
         super().__init__(session, host, username, password)
         self._token: str | None = None
+        self._cookie: str | None = None
 
     async def login(self) -> None:
         """Ask for a token. Raises ProxyAuthError when the email or the password is refused."""
         self._logged_in = False
         self._token = None
+        self._cookie = None
+        cookies: dict[str, str] = {}
         status, _, _, body = await self._request(
-            "POST", "/api/tokens", timeout=10, json={"identity": self._username, "secret": self._password}
+            "POST",
+            "/api/tokens",
+            timeout=10,
+            cookies_out=cookies,
+            json={"identity": self._username, "secret": self._password},
         )
         try:
             data = json.loads(body)
@@ -293,9 +316,15 @@ class NpmClient(LoginClient):
         if data.get("requires_2fa"):
             # The API asks for a second factor: an account with two-factor authentication cannot be polled.
             raise ProxyAuthError("Nginx Proxy Manager asks for a two-factor code for this account")
-        if status != 200 or not isinstance(token := data.get("token"), str):
+        token = data.get("token")
+        cookie = cookies.get(self.COOKIE_NAME)
+        if status != 200 or not (isinstance(token, str) or cookie):
             raise ProxyError(f"Nginx Proxy Manager gave no token (HTTP {status})")
-        self._token = token
+        if isinstance(token, str):
+            self._token = token
+        else:
+            # NPMplus: the token is only in the cookie.
+            self._cookie = cookie
         self._logged_in = True
         self._generation += 1
         _LOGGER.debug("Nginx Proxy Manager: logged in")
@@ -305,9 +334,12 @@ class NpmClient(LoginClient):
         await self.ensure_logged_in()
         for attempt in range(2):
             generation = self._generation
-            headers = {"Authorization": f"Bearer {self._token}"}
+            headers = {"Cookie": f"{self.COOKIE_NAME}={self._cookie}"} if self._cookie else {}
+            if self._token:
+                headers["Authorization"] = f"Bearer {self._token}"
             status, _, _, body = await self._request(method, endpoint, timeout=timeout, headers=headers, **kwargs)
-            if status != 401:
+            # NPMplus answers 403 as well as 401 for an expired token; classic NPM's 403 is a missing permission.
+            if status != 401 and not (status == 403 and self._cookie):
                 break
             if attempt:
                 raise ProxyAuthError(f"Nginx Proxy Manager refused the token again on {endpoint}")
