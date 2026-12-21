@@ -82,9 +82,20 @@ CERTIFICATES = [
 ACCESS_LISTS = [{"id": 1, "name": "LAN only"}]
 
 
-def mock_npm(aioclient_mock, *, status=STATUS, proxy_hosts=PROXY_HOSTS, token_status=200, host=HOST):
-    """Register a working Nginx Proxy Manager API on aioclient_mock."""
-    if token_status == 200:
+COOKIE = "__Host-Http-token"
+COOKIE_VALUE = "s%3Aabc.def%2Bghi"  # NPMplus signs the cookie; it must come back verbatim
+
+
+def mock_npm(aioclient_mock, *, status=STATUS, proxy_hosts=PROXY_HOSTS, token_status=200, host=HOST, plus=False):
+    """Register a working Nginx Proxy Manager API on aioclient_mock.
+
+    plus: NPMplus, which sets the token in a cookie and returns only its expiry in the body.
+    """
+    if token_status == 200 and plus:
+        aioclient_mock.post(
+            f"{host}/api/tokens", json={"expires": "2099-01-01T00:00:00Z"}, cookies={COOKIE: COOKIE_VALUE}
+        )
+    elif token_status == 200:
         aioclient_mock.post(f"{host}/api/tokens", json={"token": "tok", "expires": "2099-01-01T00:00:00Z"})
     else:
         aioclient_mock.post(f"{host}/api/tokens", status=token_status, json={"error": {"message": "Invalid"}})
@@ -220,6 +231,66 @@ async def test_expired_token_logs_in_again(hass, aioclient_mock, entry):
     assert any(f["context"].get("source") == "reauth" for f in hass.config_entries.flow.async_progress())
 
 
+async def test_classic_npm_sends_no_cookie(hass, aioclient_mock, entry):
+    mock_npm(aioclient_mock)
+    await _setup(hass, entry)
+    headers = _calls(aioclient_mock, "/api/nginx/proxy-hosts")[0][3]
+    assert headers["Authorization"] == "Bearer tok"
+    assert "Cookie" not in headers
+
+
+async def test_npmplus_cookie_token(hass, aioclient_mock, entry):
+    """NPMplus: no token in the body, the signed cookie is sent back verbatim, no Bearer header."""
+    mock_npm(aioclient_mock, plus=True)
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert len(_calls(aioclient_mock, "/api/tokens", "POST")) == 1
+    for path in ("/api/", "/api/nginx/proxy-hosts"):
+        headers = _calls(aioclient_mock, path)[0][3]
+        assert headers["Cookie"] == f"{COOKIE}={COOKIE_VALUE}"
+        assert "Authorization" not in headers
+    assert hass.states.get(f"sensor.{N}_proxy_rules").state == "2"
+
+
+@pytest.mark.parametrize("expired_status", [401, 403])
+async def test_npmplus_expired_token_logs_in_again(hass, aioclient_mock, entry, expired_status):
+    """NPMplus answers 401 or 403 for an expired cookie: the client logs in once more and retries."""
+    mock_npm(aioclient_mock, plus=True)
+    await _setup(hass, entry)
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{HOST}/api/tokens", json={"expires": "x"}, cookies={COOKIE: "s%3Anew.sig"})
+    aioclient_mock.get(f"{HOST}/api/", status=expired_status, json={"error": {"message": "Invalid or expired token"}})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    # Asked for again once, then the second refusal asks the user for the password (401) or reports the status (403).
+    assert len(_calls(aioclient_mock, "/api/tokens", "POST")) == 1
+    assert _calls(aioclient_mock, "/api/")[-1][3]["Cookie"] == f"{COOKIE}=s%3Anew.sig"
+    reauth = any(f["context"].get("source") == "reauth" for f in hass.config_entries.flow.async_progress())
+    assert reauth is (expired_status == 401)
+
+
+async def test_npmplus_missing_permission_keeps_the_rest(hass, aioclient_mock, entry):
+    """A section the NPMplus account may not read (403 with a fresh token too) is skipped, with no reauth."""
+    aioclient_mock.get(f"{HOST}/api/nginx/certificates", status=403, json={"error": {"message": "Forbidden"}})
+    mock_npm(aioclient_mock, plus=True)
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(f"sensor.{N}_proxy_rules").state == "2"
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_classic_npm_403_does_not_log_in_again(hass, aioclient_mock, entry):
+    """For classic NPM a 403 is a missing permission, not an expired token."""
+    mock_npm(aioclient_mock)
+    await _setup(hass, entry)
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{HOST}/api/tokens", json={"token": "tok2"})
+    aioclient_mock.get(f"{HOST}/api/", status=403, json={"error": {"message": "Forbidden"}})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert not _calls(aioclient_mock, "/api/tokens", "POST")
+
+
 async def test_status_failure_makes_entities_unavailable(hass, aioclient_mock, entry):
     mock_npm(aioclient_mock)
     await _setup(hass, entry)
@@ -346,6 +417,27 @@ async def test_config_flow(hass, aioclient_mock):
     assert "Nginx Proxy Manager" in result["title"]
     assert result["data"]["proxy_type"] == "nginx_proxy_manager"
     assert result["data"]["username"] == "admin@example.org"
+
+
+async def test_config_flow_npmplus(hass, aioclient_mock):
+    mock_npm(aioclient_mock, plus=True)
+    result = await _flow(hass, {"host": HOST, "username": "admin@example.org", "password": "secret"})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_config_flow_npmplus_refused_credentials(hass, aioclient_mock):
+    aioclient_mock.post(
+        f"{HOST}/api/tokens", status=400, json={"error": {"code": 400, "message": "Invalid email or password"}}
+    )
+    result = await _flow(hass, {"host": HOST, "username": "admin@example.org", "password": "wrong"})
+    assert result["errors"] == {"base": "invalid_auth"}
+
+
+async def test_config_flow_no_token_and_no_cookie(hass, aioclient_mock):
+    """A 200 with neither a token nor the NPMplus cookie is not a login."""
+    aioclient_mock.post(f"{HOST}/api/tokens", json={"expires": "2099-01-01T00:00:00Z"})
+    result = await _flow(hass, {"host": HOST, "username": "admin@example.org", "password": "secret"})
+    assert result["errors"] == {"base": "cannot_connect"}
 
 
 async def test_config_flow_refused_credentials(hass, aioclient_mock):
