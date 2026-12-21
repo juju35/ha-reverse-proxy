@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.2 - 2026-12-22
+
+### Fixes
+- NPMplus: log in with the token it only sets in the `__Host-Http-token` cookie (adding the integration no longer fails with "cannot connect").
+
 ## 2.6.1 - 2026-12-17
 
 ### Fixes
