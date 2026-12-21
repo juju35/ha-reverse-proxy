@@ -342,6 +342,8 @@ class NpmClient(LoginClient):
             if status != 401 and not (status == 403 and self._cookie):
                 break
             if attempt:
+                if status == 403:
+                    break  # refused with a fresh token too: a missing permission, not the credentials
                 raise ProxyAuthError(f"Nginx Proxy Manager refused the token again on {endpoint}")
             _LOGGER.debug("Nginx Proxy Manager: token expired on %s, logging in again", endpoint)
             await self._relogin(generation)

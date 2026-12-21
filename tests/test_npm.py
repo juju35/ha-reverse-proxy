@@ -265,6 +265,18 @@ async def test_npmplus_expired_token_logs_in_again(hass, aioclient_mock, entry, 
     # Asked for again once, then the second refusal asks the user for the password (401) or reports the status (403).
     assert len(_calls(aioclient_mock, "/api/tokens", "POST")) == 1
     assert _calls(aioclient_mock, "/api/")[-1][3]["Cookie"] == f"{COOKIE}=s%3Anew.sig"
+    reauth = any(f["context"].get("source") == "reauth" for f in hass.config_entries.flow.async_progress())
+    assert reauth is (expired_status == 401)
+
+
+async def test_npmplus_missing_permission_keeps_the_rest(hass, aioclient_mock, entry):
+    """A section the NPMplus account may not read (403 with a fresh token too) is skipped, with no reauth."""
+    aioclient_mock.get(f"{HOST}/api/nginx/certificates", status=403, json={"error": {"message": "Forbidden"}})
+    mock_npm(aioclient_mock, plus=True)
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(f"sensor.{N}_proxy_rules").state == "2"
+    assert not hass.config_entries.flow.async_progress()
 
 
 async def test_classic_npm_403_does_not_log_in_again(hass, aioclient_mock, entry):
