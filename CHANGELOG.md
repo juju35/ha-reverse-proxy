@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 - 2026-12-22
+
+### Features
+- Add detail to the proxy scene in the illustrated header.
+
 ## 2.6.2 - 2026-12-22
 
 ### Fixes

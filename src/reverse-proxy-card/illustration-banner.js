@@ -21,10 +21,10 @@ export function rpSceneSvg({ st, down = 0, cert = "ok" }) {
     return `<path class="rp-link ${cls}" d="${d}"/>${packet}<rect class="rp-srv" x="${x - 10}" y="${y - 7}" width="20" height="14" rx="2"/><circle class="rp-led ${cls}" cx="${x - 5}" cy="${y}" r="1.3"/><path class="rp-slot" d="M${x - 1} ${y}h6"/>`;
   }).join("");
   return `<svg class="rp-scene ${st}" viewBox="89 6 110 68" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-    <g transform="translate(104 40)"><circle class="rp-globe" r="12"/><path class="rp-meridian" d="M-12 0H12M0-12Q8 0 0 12Q-8 0 0-12"/></g>
+    <g transform="translate(104 40)"><circle class="rp-globe" r="12"/><path d="M-10 -6q10 3 20 0M-10 6q10 -3 20 0" fill="none" stroke="#fff" opacity=".56"/><path class="rp-meridian" d="M-12 0H12M0-12Q8 0 0 12Q-8 0 0-12"/></g>
     <path class="rp-in${live ? "" : " off"}" d="M116 40H132"/>${live ? `<circle class="rp-pk in" r="1.6" style="offset-path:path('M116 40 H132')"/>` : ""}
     ${servers}
-    <g transform="translate(140 40)"><rect class="rp-gw ${gw}" x="-8" y="-16" width="16" height="32" rx="3"/><path class="rp-vent" d="M-4 -6h8M-4 0h8M-4 6h8"/></g>
+    <g transform="translate(140 40)"><rect class="rp-gw ${gw}" x="-8" y="-16" width="16" height="32" rx="3"/><path class="rp-vent" d="M-4 -6h8M-4 0h8M-4 6h8"/><path d="M-5 11h10" stroke="#172842" stroke-width="2.5" stroke-dasharray="2 1" opacity=".6"/><path d="M-5 -12h10" stroke="#fff" opacity=".45"/></g>
     <g class="rp-lock ${live ? cert : "idle"}" transform="translate(140 18)"><rect x="-4" y="-2" width="8" height="6" rx="1"/><path d="M-2.6 -2v-2a2.6 2.6 0 0 1 5.2 0v2"/></g>
   </svg>`;
 }
