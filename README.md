@@ -321,7 +321,7 @@ python scripts/screenshots.py   # renders both cards, for Zoraxy, Traefik and Ng
 
 1. Bump the version in `custom_components/reverse_proxy/manifest.json` and `REVERSE_PROXY_CARD_VERSION` in `src/reverse-proxy-card/card-picker.js`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-reverse-proxy/blob/main/CHANGELOG.md)
-3. Push to `main`: the **Release** workflow creates the tag and the GitHub release with the changelog section as notes
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it creates the tag and the GitHub release with the changelog section as notes
 
 ## Translations
 
