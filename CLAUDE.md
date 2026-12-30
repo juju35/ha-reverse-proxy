@@ -75,6 +75,8 @@ This is a **standalone integration** (its own integration, with its own card) â€
 - Modules share one scope once assembled, so keep top-level names unique across modules; a new module must be listed
   in its `index.js`.
 - Translations: one file per language in `src/reverse-proxy-card/i18n/<lang>.js` (`export default { â€¦ };`), gathered by `rp-i18n.js` into `RP_I18N` (`ReverseProxyCard.I18N`), rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.
