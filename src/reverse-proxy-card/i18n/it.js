@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Pulsante dettagli", ed_zoom_helper: "Passa alla scheda completa e ritorna",
   ed_show_title: "Mostra il titolo",
   ed_show_subtitle: "Mostra il sottotitolo",
-  ed_illustration: "Illustrazione animata", ed_illustration_theme: "Tema dell’illustrazione",
+  ed_animations: "Animazioni", ed_illustration: "Illustrazione animata", ed_illustration_theme: "Tema dell’illustrazione",
   theme_auto: "Automatico (notte con un tema scuro, giorno con un tema chiaro)", theme_day: "Giorno", theme_night: "Notte",
   ed_language: "Lingua", lang_auto: "Auto (lingua di Home Assistant)",
   unavailable: "Non disponibile", cancel: "Annulla",

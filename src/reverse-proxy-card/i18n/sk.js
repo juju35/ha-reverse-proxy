@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Tlačidlo podrobností", ed_zoom_helper: "Prepne na celú kartu a späť",
   ed_show_title: "Zobraziť názov",
   ed_show_subtitle: "Zobraziť podnázov",
-  ed_illustration: "Animovaná ilustrácia", ed_illustration_theme: "Téma ilustrácie",
+  ed_animations: "Animácie", ed_illustration: "Animovaná ilustrácia", ed_illustration_theme: "Téma ilustrácie",
   theme_auto: "Automaticky (noc s tmavou témou, deň so svetlou témou)", theme_day: "Deň", theme_night: "Noc",
   ed_language: "Jazyk", lang_auto: "Automaticky (jazyk Home Assistant)",
   unavailable: "Nedostupné", cancel: "Zrušiť",

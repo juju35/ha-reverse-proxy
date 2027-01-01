@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Кнопка подробностей", ed_zoom_helper: "Переключает на полную карточку и обратно",
   ed_show_title: "Показывать заголовок",
   ed_show_subtitle: "Показывать подзаголовок",
-  ed_illustration: "Анимированная иллюстрация", ed_illustration_theme: "Тема иллюстрации",
+  ed_animations: "Анимации", ed_illustration: "Анимированная иллюстрация", ed_illustration_theme: "Тема иллюстрации",
   theme_auto: "Автоматически (ночь при тёмной теме, день при светлой теме)", theme_day: "День", theme_night: "Ночь",
   ed_language: "Язык", lang_auto: "Авто (язык Home Assistant)",
   unavailable: "Недоступно", cancel: "Отмена",

@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Buton de detalii", ed_zoom_helper: "Comută la cardul complet și înapoi",
   ed_show_title: "Afișează titlul",
   ed_show_subtitle: "Afișează subtitlul",
-  ed_illustration: "Ilustrație animată", ed_illustration_theme: "Tema ilustrației",
+  ed_animations: "Animații", ed_illustration: "Ilustrație animată", ed_illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (noapte cu o temă întunecată, zi cu o temă luminoasă)", theme_day: "Zi", theme_night: "Noapte",
   ed_language: "Limbă", lang_auto: "Automat (limba Home Assistant)",
   unavailable: "Indisponibil", cancel: "Anulează",

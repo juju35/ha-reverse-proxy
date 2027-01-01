@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Κουμπί λεπτομερειών", ed_zoom_helper: "Εναλλάσσει στην πλήρη κάρτα και πίσω",
   ed_show_title: "Εμφάνιση τίτλου",
   ed_show_subtitle: "Εμφάνιση υπότιτλου",
-  ed_illustration: "Κινούμενη εικονογράφηση", ed_illustration_theme: "Θέμα εικονογράφησης",
+  ed_animations: "Κινούμενα σχέδια", ed_illustration: "Κινούμενη εικονογράφηση", ed_illustration_theme: "Θέμα εικονογράφησης",
   theme_auto: "Αυτόματο (νύχτα με σκούρο θέμα, μέρα με ανοιχτό θέμα)", theme_day: "Ημέρα", theme_night: "Νύχτα",
   ed_language: "Γλώσσα", lang_auto: "Αυτόματα (γλώσσα του Home Assistant)",
   unavailable: "Μη διαθέσιμο", cancel: "Ακύρωση",

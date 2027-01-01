@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detaljknapp", ed_zoom_helper: "Växlar till hela kortet och tillbaka",
   ed_show_title: "Visa rubrik",
   ed_show_subtitle: "Visa underrubrik",
-  ed_illustration: "Animerad illustration", ed_illustration_theme: "Illustrationens tema",
+  ed_animations: "Animationer", ed_illustration: "Animerad illustration", ed_illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (natt med ett mörkt tema, dag med ett ljust tema)", theme_day: "Dag", theme_night: "Natt",
   ed_language: "Språk", lang_auto: "Auto (Home Assistant-språk)",
   unavailable: "Ej tillgänglig", cancel: "Avbryt",

@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Gumb za podrobnosti", ed_zoom_helper: "Preklopi na celotno kartico in nazaj",
   ed_show_title: "Prikaži naslov",
   ed_show_subtitle: "Prikaži podnaslov",
-  ed_illustration: "Animirana ilustracija", ed_illustration_theme: "Tema ilustracije",
+  ed_animations: "Animacije", ed_illustration: "Animirana ilustracija", ed_illustration_theme: "Tema ilustracije",
   theme_auto: "Samodejno (noč s temno temo, dan s svetlo temo)", theme_day: "Dan", theme_night: "Noč",
   ed_language: "Jezik", lang_auto: "Samodejno (jezik Home Assistanta)",
   unavailable: "Ni na voljo", cancel: "Prekliči",

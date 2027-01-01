@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detail-Schaltfläche", ed_zoom_helper: "Wechselt zur vollständigen Karte und zurück",
   ed_show_title: "Titel anzeigen",
   ed_show_subtitle: "Untertitel anzeigen",
-  ed_illustration: "Animierte Illustration", ed_illustration_theme: "Thema der Illustration",
+  ed_animations: "Animationen", ed_illustration: "Animierte Illustration", ed_illustration_theme: "Thema der Illustration",
   theme_auto: "Automatisch (Nacht bei dunklem Thema, Tag bei hellem Thema)", theme_day: "Tag", theme_night: "Nacht",
   ed_language: "Sprache", lang_auto: "Auto (Sprache von Home Assistant)",
   unavailable: "Nicht verfügbar", cancel: "Abbrechen",

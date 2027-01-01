@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detailknop", ed_zoom_helper: "Schakelt naar de volledige kaart en terug",
   ed_show_title: "Titel tonen",
   ed_show_subtitle: "Ondertitel tonen",
-  ed_illustration: "Geanimeerde illustratie", ed_illustration_theme: "Thema van de illustratie",
+  ed_animations: "Animaties", ed_illustration: "Geanimeerde illustratie", ed_illustration_theme: "Thema van de illustratie",
   theme_auto: "Automatisch (nacht met een donker thema, dag met een licht thema)", theme_day: "Dag", theme_night: "Nacht",
   ed_language: "Taal", lang_auto: "Auto (taal van Home Assistant)",
   unavailable: "Niet beschikbaar", cancel: "Annuleren",
