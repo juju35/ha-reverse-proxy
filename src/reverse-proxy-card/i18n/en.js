@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detail button", ed_zoom_helper: "Switches to the full card and back",
   ed_show_title: "Show title",
   ed_show_subtitle: "Show subtitle",
-  ed_illustration: "Animated illustration", ed_illustration_theme: "Illustration theme",
+  ed_animations: "Animations", ed_illustration: "Animated illustration", ed_illustration_theme: "Illustration theme",
   theme_auto: "Automatic (night with a dark theme, day with a light theme)", theme_day: "Day", theme_night: "Night",
   ed_language: "Language", lang_auto: "Auto (Home Assistant language)",
   unavailable: "Unavailable", cancel: "Cancel",

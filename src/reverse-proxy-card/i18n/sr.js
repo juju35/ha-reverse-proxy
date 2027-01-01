@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Дугме за детаље", ed_zoom_helper: "Пребацује картицу на пун приказ и назад",
   ed_show_title: "Прикажи наслов",
   ed_show_subtitle: "Прикажи поднаслов",
-  ed_illustration: "Анимирана илустрација", ed_illustration_theme: "Тема илустрације",
+  ed_animations: "Анимације", ed_illustration: "Анимирана илустрација", ed_illustration_theme: "Тема илустрације",
   theme_auto: "Аутоматски (ноћ уз тамну тему, дан уз светлу тему)", theme_day: "Дан", theme_night: "Ноћ",
   ed_language: "Језик", lang_auto: "Аутоматски (језик Home Assistant-а)",
   unavailable: "Недоступно", cancel: "Откажи",

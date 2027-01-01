@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Бутон за детайли", ed_zoom_helper: "Превключва към цялата карта и обратно",
   ed_show_title: "Показване на заглавието",
   ed_show_subtitle: "Показване на подзаглавието",
-  ed_illustration: "Анимирана илюстрация", ed_illustration_theme: "Тема на илюстрацията",
+  ed_animations: "Анимации", ed_illustration: "Анимирана илюстрация", ed_illustration_theme: "Тема на илюстрацията",
   theme_auto: "Автоматично (нощ с тъмна тема, ден със светла тема)", theme_day: "Ден", theme_night: "Нощ",
   ed_language: "Език", lang_auto: "Автоматично (езикът на Home Assistant)",
   unavailable: "Недостъпно", cancel: "Отказ",

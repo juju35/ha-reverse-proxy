@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Részletek gomb", ed_zoom_helper: "Átvált a teljes kártyára és vissza",
   ed_show_title: "Cím megjelenítése",
   ed_show_subtitle: "Alcím megjelenítése",
-  ed_illustration: "Animált illusztráció", ed_illustration_theme: "Az illusztráció témája",
+  ed_animations: "Animációk", ed_illustration: "Animált illusztráció", ed_illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (éjszaka sötét témával, nappal világos témával)", theme_day: "Nappal", theme_night: "Éjszaka",
   ed_language: "Nyelv", lang_auto: "Automatikus (Home Assistant nyelve)",
   unavailable: "Nem elérhető", cancel: "Mégse",

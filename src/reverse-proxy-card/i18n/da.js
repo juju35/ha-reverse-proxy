@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detaljeknap", ed_zoom_helper: "Skifter til hele kortet og tilbage",
   ed_show_title: "Vis titel",
   ed_show_subtitle: "Vis undertitel",
-  ed_illustration: "Animeret illustration", ed_illustration_theme: "Illustrationens tema",
+  ed_animations: "Animationer", ed_illustration: "Animeret illustration", ed_illustration_theme: "Illustrationens tema",
   theme_auto: "Automatisk (nat med et mørkt tema, dag med et lyst tema)", theme_day: "Dag", theme_night: "Nat",
   ed_language: "Sprog", lang_auto: "Auto (Home Assistant-sprog)",
   unavailable: "Utilgængelig", cancel: "Annuller",

@@ -17,7 +17,7 @@ export default {
   ed_zoom: "Detaļu poga", ed_zoom_helper: "Pārslēdz uz pilno kartīti un atpakaļ",
   ed_show_title: "Rādīt virsrakstu",
   ed_show_subtitle: "Rādīt apakšvirsrakstu",
-  ed_illustration: "Animēta ilustrācija", ed_illustration_theme: "Ilustrācijas motīvs",
+  ed_animations: "Animācijas", ed_illustration: "Animēta ilustrācija", ed_illustration_theme: "Ilustrācijas motīvs",
   theme_auto: "Automātiski (nakts ar tumšu tēmu, diena ar gaišu tēmu)", theme_day: "Diena", theme_night: "Nakts",
   ed_language: "Valoda", lang_auto: "Automātiski (Home Assistant valoda)",
   unavailable: "Nav pieejams", cancel: "Atcelt",

@@ -13,6 +13,7 @@ export class ReverseProxyCardEditor extends HTMLElement {
     { name: "show_subtitle", selector: { boolean: {} } },
     // The illustrated header (false: the classic header) and its day / night picture (auto: the dark mode).
     { name: "illustration", selector: { boolean: {} } },
+    { name: "animations", selector: { boolean: {} } },
     { name: "illustration_theme", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"] } } },
   ];
 
@@ -52,7 +53,7 @@ export class ReverseProxyCardEditor extends HTMLElement {
     return [...fields, { name: "language", selector: { select: { mode: "dropdown", options } } }];
   }
 
-  static DEFAULTS = { entity_prefix: "zoraxy_reverse_proxy_zoraxy", show_title: true, show_subtitle: true, illustration: true, illustration_theme: "auto" };
+  static DEFAULTS = { entity_prefix: "zoraxy_reverse_proxy_zoraxy", show_title: true, show_subtitle: true, illustration: true, animations: true, illustration_theme: "auto" };
 
   setConfig(config) {
     this._config = Object.assign({}, config);
