@@ -1,9 +1,10 @@
-"""Clients for the reverse proxy APIs (Zoraxy, Traefik, Nginx Proxy Manager), shared by the coordinators and the
-config flow."""
+"""Clients for the reverse proxy APIs (Zoraxy, Traefik, Nginx Proxy Manager, HAProxy), shared by the coordinators and
+the config flow."""
 
 from __future__ import annotations
 
 import asyncio
+import csv
 import json
 import logging
 import re
@@ -11,6 +12,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 import aiohttp
+from yarl import URL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +31,11 @@ class ProxyAuthError(ProxyError):
 def normalize_host(host: str) -> str:
     """Host as used for the unique id: no trailing slash, lower case."""
     return host.strip().rstrip("/").lower()
+
+
+def page_address(address: str) -> str:
+    """The address of a page without its options ("/stats;csv", "/stats?refresh"…), as copied from the browser."""
+    return re.split(r"[;?#]", address.strip(), maxsplit=1)[0].rstrip("/")
 
 
 def _refusal_reason(data: object) -> str:
@@ -265,6 +272,62 @@ class TraefikClient(ProxyClient):
             # A login page or a reverse proxy error page where JSON was expected.
             kind = "an HTML page" if "text/html" in content_type else "an invalid response"
             raise ProxyError(f"Traefik gave {kind} on {endpoint}") from err
+
+
+class HaproxyClient(ProxyClient):
+    """HAProxy statistics page (``stats enable``), read-only: its CSV export, and its HTML for the version.
+
+    The address is the one of the page (``http://haproxy:8404/stats``): its path is the user's (``stats uri``). With
+    ``stats auth``, the credentials are sent as HTTP basic auth.
+    """
+
+    VERSION_RE = re.compile(r"HAProxy version (\d+(?:\.\d+)+)")
+
+    def __init__(self, session: aiohttp.ClientSession, host: str, username: str = "", password: str = "") -> None:
+        self._session = session
+        self.host = page_address(host)
+        self._headers = {"Authorization": aiohttp.BasicAuth(username, password).encode()} if username else {}
+
+    async def _get(self, option: str, *, timeout: float = 15) -> str:
+        """The page with one of its options (";csv"), or the page itself."""
+        # encoded: the semicolon is part of HAProxy's own syntax.
+        url = URL(f"{self.host}{option}", encoded=True)
+        try:
+            async with (
+                asyncio.timeout(timeout),
+                self._session.get(url, headers=self._headers, allow_redirects=True) as resp,
+            ):
+                body = await resp.text()
+        except TimeoutError as err:
+            raise ProxyError(f"Timeout while calling HAProxy ({self.host})") from err
+        except (aiohttp.ClientError, ValueError) as err:
+            raise ProxyError(f"Cannot reach HAProxy ({self.host}): {err}") from err
+        if resp.status in (401, 403):
+            raise ProxyAuthError(f"HAProxy refused the credentials (HTTP {resp.status})")
+        if resp.status != 200:
+            raise ProxyError(f"HAProxy answered HTTP {resp.status} on its statistics page")
+        return body
+
+    async def fetch_stats(self) -> list[dict[str, str]]:
+        """The rows of the CSV export: one per frontend, backend, server and listener."""
+        body = (await self._get(";csv", timeout=10)).lstrip("\ufeff \r\n")
+        if not body.startswith("# pxname,"):
+            raise ProxyError(f"No HAProxy statistics at {self.host} (its CSV export was expected)")
+        rows = csv.DictReader(body[2:].splitlines())
+        return [
+            {key: value for key, value in row.items() if key and isinstance(value, str) and value}
+            for row in rows
+            if row.get("pxname")
+        ]
+
+    async def login(self) -> None:
+        """Read the statistics: wrong credentials give a 401, another page is no CSV export."""
+        await self.fetch_stats()
+
+    async def fetch_version(self) -> str | None:
+        """The version the page shows (None with ``stats hide-version``)."""
+        match = self.VERSION_RE.search(await self._get(""))
+        return match.group(1) if match else None
 
 
 class NpmClient(LoginClient):

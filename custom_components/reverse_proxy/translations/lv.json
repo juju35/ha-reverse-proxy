@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Izslēdziet tikai HTTPS adresei ar pašparakstītu sertifikātu.",
           "username": "E-pasta adrese, ar kuru piesakāties Nginx Proxy Manager (konts bez divfaktoru autentifikācijas)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Konfigurācija",
+        "data": {
+          "host": "HAProxy statistikas lapa (URL)",
+          "username": "Lietotājvārds",
+          "password": "Parole",
+          "scan_interval": "Atsvaidzināšanas intervāls (sekundes)",
+          "verify_ssl": "Pārbaudīt TLS sertifikātu"
+        },
+        "data_description": {
+          "verify_ssl": "Izslēdziet tikai HTTPS adresei ar pašparakstītu sertifikātu.",
+          "username": "Tikai tad, ja lapa prasa pieteikšanos (stats auth); citādi atstājiet tukšu."
         }
       },
       "reauth_confirm": {

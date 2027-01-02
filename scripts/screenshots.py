@@ -1,4 +1,4 @@
-"""Render the reverse proxy card and mini card (Zoraxy, Traefik, Nginx Proxy Manager) with mock entities and save the README screenshots.
+"""Render the reverse proxy card and mini card (Zoraxy, Traefik, Nginx Proxy Manager, HAProxy) with mock entities and save the README screenshots.
 
 Usage: python scripts/screenshots.py  (needs `pip install playwright pillow` and `playwright install chromium`)
 The clock is frozen so certificate countdowns stay the same. A file is rewritten only when its decoded pixels
@@ -23,6 +23,7 @@ MINI_WIDTH = 380
 P = "zoraxy_reverse_proxy_zoraxy"
 T = "traefik_reverse_proxy"
 N = "nginx_proxy_manager"
+H = "haproxy"
 
 THEMES = {
     "light": {
@@ -164,13 +165,33 @@ NPM_STATES = dict(
     ]
 )
 
+# A HAProxy instance: its backends by name, the health checks found a server of the NAS down, one is in maintenance.
+HAPROXY_RULES = [
+    {"domain": "home_assistant", "target": "192.168.1.10:8123", "enabled": True, "tls": False},
+    {"domain": "nas", "target": "192.168.1.20:9999", "enabled": True, "tls": False},
+    {"domain": "photos", "target": "192.168.1.20:2342", "enabled": False, "tls": False},
+]
+HAPROXY_STATES = dict(
+    [
+        state(f"binary_sensor.{H}_proxy_running", "on", proxy_type="haproxy", features=["upstream_health", "version"]),
+        state(f"binary_sensor.{H}_tls_enabled", "unknown"),
+        state(f"sensor.{H}_proxy_rules", str(len(HAPROXY_RULES)), rules=HAPROXY_RULES, redirects=[]),
+        state(f"sensor.{H}_active_rules", "2"),
+        state(f"sensor.{H}_inbound_port", "443"),
+        state(f"sensor.{H}_version", "3.0.5"),
+        state(f"binary_sensor.{H}_home_assistant_upstream", "off", domain="home_assistant"),
+        state(f"binary_sensor.{H}_nas_upstream", "on", domain="nas"),
+        state(f"binary_sensor.{H}_photos_upstream", "unknown", domain="photos"),
+    ]
+)
+
 
 def registry(states, platform="reverse_proxy", device="dev-1"):
     """The entity registry the card reads: every state under one device of the integration."""
     entities = {}
     for entity_id in states:
         object_id = entity_id.split(".", 1)[1]
-        key = object_id.removeprefix(f"{T}_").removeprefix(f"{N}_")
+        key = object_id.removeprefix(f"{T}_").removeprefix(f"{N}_").removeprefix(f"{H}_")
         # Translation keys of the Traefik ids (device name + translated name); the Zoraxy ids use the prefix fallback.
         translation_key = {
             "proxy_running": "proxy_running",
@@ -260,6 +281,28 @@ SHOTS = [
             "width": MINI_WIDTH,
             "states": NPM_STATES,
             "url": "http://npm.example.org:81",
+        }
+        for theme, suffix in (("light", ""), ("dark", "-dark"))
+    ],
+    # And for a HAProxy instance.
+    *[
+        {
+            "file": f"card-haproxy{suffix}",
+            "theme": theme,
+            "open": ["rules"],
+            "states": HAPROXY_STATES,
+            "url": "http://haproxy.example.org:8404/stats",
+        }
+        for theme, suffix in (("light", ""), ("dark", "-dark"))
+    ],
+    *[
+        {
+            "file": f"mini-haproxy{suffix}",
+            "theme": theme,
+            "tag": "reverse-proxy-mini-card",
+            "width": MINI_WIDTH,
+            "states": HAPROXY_STATES,
+            "url": "http://haproxy.example.org:8404/stats",
         }
         for theme, suffix in (("light", ""), ("dark", "-dark"))
     ],

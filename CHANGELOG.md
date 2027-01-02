@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0 - 2027-01-02
+
+### Features
+- **HAProxy**: a fourth reverse proxy, read through its statistics page (`http://haproxy.local:8404/stats`, with its credentials when it has some): its backends and their target, the health of their servers, the ones in maintenance, the version, and the inbound port when its listeners are told. Read-only; the page gives no host names nor certificates (#109).
+
 ## 2.8.0 - 2027-01-01
 
 ### Features

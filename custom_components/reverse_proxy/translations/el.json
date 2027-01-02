@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Απενεργοποιήστε το μόνο για διεύθυνση HTTPS με αυτοϋπογεγραμμένο πιστοποιητικό.",
           "username": "Η διεύθυνση email με την οποία συνδέεστε στο Nginx Proxy Manager (λογαριασμός χωρίς έλεγχο ταυτότητας δύο παραγόντων)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Διαμόρφωση",
+        "data": {
+          "host": "Σελίδα στατιστικών του HAProxy (URL)",
+          "username": "Όνομα χρήστη",
+          "password": "Κωδικός πρόσβασης",
+          "scan_interval": "Διάστημα ανανέωσης (δευτερόλεπτα)",
+          "verify_ssl": "Επαλήθευση του πιστοποιητικού TLS"
+        },
+        "data_description": {
+          "verify_ssl": "Απενεργοποιήστε το μόνο για διεύθυνση HTTPS με αυτοϋπογεγραμμένο πιστοποιητικό.",
+          "username": "Μόνο αν η σελίδα ζητά σύνδεση (stats auth)· αλλιώς αφήστε το κενό."
         }
       },
       "reauth_confirm": {

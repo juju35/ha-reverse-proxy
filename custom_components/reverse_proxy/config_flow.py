@@ -1,4 +1,4 @@
-"""Config flow for the Reverse Proxy integration (Zoraxy, Traefik)."""
+"""Config flow for the Reverse Proxy integration (Zoraxy, Traefik, Nginx Proxy Manager, HAProxy)."""
 
 from __future__ import annotations
 
@@ -20,7 +20,16 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import NpmClient, ProxyAuthError, ProxyError, TraefikClient, ZoraxyClient, normalize_host
+from .api import (
+    HaproxyClient,
+    NpmClient,
+    ProxyAuthError,
+    ProxyError,
+    TraefikClient,
+    ZoraxyClient,
+    normalize_host,
+    page_address,
+)
 from .const import (
     CONF_PROXY_TYPE,
     CONF_SCAN_INTERVAL,
@@ -30,6 +39,7 @@ from .const import (
     DOMAIN,
     MIN_SCAN_INTERVAL,
     PROXIES,
+    PROXY_HAPROXY,
     PROXY_NPM,
     PROXY_TRAEFIK,
     PROXY_TYPES,
@@ -42,14 +52,16 @@ _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL_SELECTOR = NumberSelector(
     NumberSelectorConfig(min=MIN_SCAN_INTERVAL, max=3600, step=1, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
 )
+# Their API has no login of its own, only an HTTP basic auth when the user set one up.
+OPTIONAL_LOGIN = (PROXY_TRAEFIK, PROXY_HAPROXY)
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 def _user_schema(proxy_type: str) -> vol.Schema:
-    """Fields of a new entry: Zoraxy and Nginx Proxy Manager need an account (NPM: its email), Traefik's API has
-    none of its own (basic auth optional)."""
+    """Fields of a new entry: Zoraxy and Nginx Proxy Manager need an account (NPM: its email), Traefik's API and
+    HAProxy's statistics have none of their own (basic auth optional)."""
     host = vol.Required("host", default=PROXIES[proxy_type]["default_host"])
-    if proxy_type == PROXY_TRAEFIK:
+    if proxy_type in OPTIONAL_LOGIN:
         credentials = {
             vol.Optional("username", default=""): str,
             vol.Optional("password", default=""): PASSWORD_SELECTOR,
@@ -79,7 +91,7 @@ def _account_field(proxy_type: str) -> str:
 
 
 def _reconfigure_schema(proxy_type: str) -> vol.Schema:
-    if proxy_type == PROXY_TRAEFIK:
+    if proxy_type in OPTIONAL_LOGIN:
         credentials = {
             vol.Optional("username", default=""): str,
             vol.Optional("password", default=""): PASSWORD_SELECTOR,
@@ -92,8 +104,8 @@ def _reconfigure_schema(proxy_type: str) -> vol.Schema:
 
 
 def _reauth_schema(proxy_type: str) -> vol.Schema:
-    # Traefik: the whole basic auth may change (the username too); Zoraxy: the account keeps its name.
-    if proxy_type == PROXY_TRAEFIK:
+    # Traefik, HAProxy: the whole basic auth may change (the username too); Zoraxy: the account keeps its name.
+    if proxy_type in OPTIONAL_LOGIN:
         return vol.Schema(
             {vol.Optional("username", default=""): str, vol.Optional("password", default=""): PASSWORD_SELECTOR}
         )
@@ -107,7 +119,7 @@ async def _validate(
     session = async_create_clientsession(
         hass, verify_ssl=verify_ssl, auto_cleanup=False, cookie_jar=aiohttp.CookieJar(unsafe=True)
     )
-    clients = {PROXY_TRAEFIK: TraefikClient, PROXY_NPM: NpmClient}
+    clients = {PROXY_TRAEFIK: TraefikClient, PROXY_NPM: NpmClient, PROXY_HAPROXY: HaproxyClient}
     client = clients.get(proxy_type, ZoraxyClient)(session, host, username, password)
     try:
         await client.login()
@@ -123,6 +135,10 @@ async def _validate(
         # The connector is shared by Home Assistant: detach it rather than closing it.
         session.detach()
     return None
+
+
+def _address(proxy_type: str, typed: str) -> str:
+    return page_address(typed) if proxy_type == PROXY_HAPROXY else typed.strip().rstrip("/")
 
 
 def _placeholders(proxy_type: str, **extra: str) -> dict[str, str]:
@@ -147,10 +163,13 @@ class ReverseProxyConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_nginx_proxy_manager(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._async_step_proxy(PROXY_NPM, user_input)
 
+    async def async_step_haproxy(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._async_step_proxy(PROXY_HAPROXY, user_input)
+
     async def _async_step_proxy(self, proxy_type: str, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = user_input["host"].strip().rstrip("/")
+            host = _address(proxy_type, user_input["host"])
             unique_id = normalize_host(host)
             await self.async_set_unique_id(unique_id)
             # Checked by hand rather than with _abort_if_unique_id_configured: its description_placeholders
@@ -227,7 +246,7 @@ class ReverseProxyConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         proxy_type = entry.data.get(CONF_PROXY_TYPE, PROXY_ZORAXY)
         if user_input is not None:
-            host = user_input["host"].strip().rstrip("/")
+            host = _address(proxy_type, user_input["host"])
             unique_id = normalize_host(host)
             if any(e.unique_id == unique_id for e in self._async_current_entries() if e.entry_id != entry.entry_id):
                 return self.async_abort(reason="already_configured", description_placeholders=_placeholders(proxy_type))
