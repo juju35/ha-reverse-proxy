@@ -97,4 +97,4 @@ export function pickerDefine(tag, Card, options) {
   return customElements.define(tag, lazy, options);
 }
 
-export const REVERSE_PROXY_CARD_VERSION = '2.8.0';
+export const REVERSE_PROXY_CARD_VERSION = '2.9.0';
