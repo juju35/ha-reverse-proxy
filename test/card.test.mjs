@@ -1197,6 +1197,41 @@ test('the Traefik mini card shows middlewares and the version, no certificate or
   assert.doesNotMatch(mini, /certs|HTTPS redirect|Dev mode/);
 });
 
+// A HAProxy device: its backends and their health, a version, and a port only when its listeners are told (#109).
+function haproxyCard(Cls = ReverseProxyCard, port = 'unknown') {
+  const entities = {};
+  const states = {};
+  const add = (id, key, state, attributes = {}) => {
+    entities[id] = { entity_id: id, platform: 'reverse_proxy', device_id: 'devH', translation_key: key };
+    states[id] = { entity_id: id, state, attributes };
+  };
+  add('binary_sensor.haproxy_proxy_running', 'proxy_running', 'on', { proxy_type: 'haproxy', features: ['upstream_health', 'version'] });
+  add('sensor.haproxy_proxy_rules', 'proxy_rules', '1', { rules: [{ domain: 'home', target: '10.0.0.2:8123', enabled: true }], redirects: [] });
+  add('sensor.haproxy_active_rules', 'active_rules', '1');
+  add('sensor.haproxy_inbound_port', 'inbound_port', port);
+  add('sensor.haproxy_version', 'version', '3.0.5');
+  add('binary_sensor.haproxy_home_upstream', 'upstream_problem', 'on', { domain: 'home' });
+  const card = new Cls();
+  card._config = {};
+  card._hass = { states, entities, locale: { language: 'en' }, user: { is_admin: true } };
+  return card;
+}
+
+test('a HAProxy device: its name, its rules and their health, no port it does not tell', () => {
+  const card = haproxyCard();
+  card._sectionOpen.rules = true;
+  card._render();
+  const html = card.shadowRoot.innerHTML.split('</style>').slice(1).join('');
+  assert.match(html, /<span class="name">HAProxy<\/span>/);
+  assert.match(html, /up-badge[^>]*title="Upstream down \(HAProxy uptime monitor\)"/);
+  assert.doesNotMatch(html, /<div class="ml">Port</);
+  assert.doesNotMatch(html, /data-id="(?:controls|certs|redirects)"|rule-btn/);
+  const mini = haproxyCard(ReverseProxyMiniCard)._miniChips();
+  assert.match(mini, /v3\.0\.5/);
+  assert.doesNotMatch(mini, /Port/);
+  assert.match(haproxyCard(ReverseProxyMiniCard, '443')._miniChips(), /Port 443/);
+});
+
 test('without a proxy type the entities are taken for Zoraxy, with every feature', () => {
   const card = registryCard();
   assert.equal(card._proxyType(), 'zoraxy');
@@ -1219,7 +1254,7 @@ test('every text names the proxy the card shows ({proxy}), the editor says both'
   context.document.createElement = () => ({ addEventListener() {} });
   editor._hass = { locale: { language: 'en' } };
   editor.setConfig({});
-  assert.equal(editor._form.computeLabel({ name: 'device' }), 'Zoraxy / Traefik / Nginx Proxy Manager device');
+  assert.equal(editor._form.computeLabel({ name: 'device' }), 'Zoraxy / Traefik / Nginx Proxy Manager / HAProxy device');
 });
 
 test('zoraxy_url (up to 1.14.x) still gives the header link; the editor shows and saves it as proxy_url', () => {

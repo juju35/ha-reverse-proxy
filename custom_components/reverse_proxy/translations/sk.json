@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Vypnite iba pre adresu HTTPS so samopodpísaným certifikátom.",
           "username": "E-mailová adresa, ktorou sa prihlasujete do Nginx Proxy Manager (účet bez dvojfaktorového overenia)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Konfigurácia",
+        "data": {
+          "host": "Stránka štatistík HAProxy (URL)",
+          "username": "Používateľské meno",
+          "password": "Heslo",
+          "scan_interval": "Interval obnovenia (sekundy)",
+          "verify_ssl": "Overiť certifikát TLS"
+        },
+        "data_description": {
+          "verify_ssl": "Vypnite iba pre adresu HTTPS so samopodpísaným certifikátom.",
+          "username": "Len ak stránka vyžaduje prihlásenie (stats auth); inak nechajte prázdne."
         }
       },
       "reauth_confirm": {

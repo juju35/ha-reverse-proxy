@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Disattivare solo per un indirizzo HTTPS con un certificato autofirmato.",
           "username": "L'indirizzo e-mail con cui accedi a Nginx Proxy Manager (un account senza autenticazione a due fattori)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Configurazione",
+        "data": {
+          "host": "Pagina delle statistiche di HAProxy (URL)",
+          "username": "Nome utente",
+          "password": "Password",
+          "scan_interval": "Intervallo di aggiornamento (secondi)",
+          "verify_ssl": "Verifica il certificato TLS"
+        },
+        "data_description": {
+          "verify_ssl": "Disattivare solo per un indirizzo HTTPS con un certificato autofirmato.",
+          "username": "Solo se la pagina chiede un accesso (stats auth); altrimenti lasciare vuoto."
         }
       },
       "reauth_confirm": {

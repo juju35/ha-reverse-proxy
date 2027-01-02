@@ -125,7 +125,7 @@ export class ReverseProxyMiniCard extends ReverseProxyCard {
       const mwId = this._eid("sensor.middlewares");
       chips.push(this._miniChip(mwId, "layers", `${this._value(mwId)} ${this._t("middlewares")}`, "ok"));
     }
-    chips.push(this._miniChip(portId, "web", `${this._t("port")} ${this._value(portId)}`, "idle"));
+    if (this._portShown()) chips.push(this._miniChip(portId, "web", `${this._t("port")} ${this._value(portId)}`, "idle"));
     if (this._has("controls")) {
       // Controls only show when they need a look: HTTPS redirect off, development mode (no cache) on.
       // Exactly "off": unavailable or unknown is not "HTTPS redirect off".

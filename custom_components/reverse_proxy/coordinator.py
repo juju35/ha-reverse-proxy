@@ -19,7 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import NpmClient, ProxyAuthError, ProxyClient, ProxyError, TraefikClient, ZoraxyClient
+from .api import HaproxyClient, NpmClient, ProxyAuthError, ProxyClient, ProxyError, TraefikClient, ZoraxyClient
 from .const import (
     ACME_POLL_SECONDS,
     CONF_PROXY_TYPE,
@@ -28,6 +28,7 @@ from .const import (
     DOMAIN,
     FEATURES,
     MIN_SCAN_INTERVAL,
+    PROXY_HAPROXY,
     PROXY_NPM,
     PROXY_TRAEFIK,
     PROXY_ZORAXY,
@@ -104,7 +105,8 @@ class ProxyDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         raise NotImplementedError
 
     @property
-    def tls_enabled(self) -> bool:
+    def tls_enabled(self) -> bool | None:
+        """Whether the proxy serves HTTPS; None when it does not say."""
         return False
 
     @property
@@ -842,8 +844,121 @@ class NpmDataUpdateCoordinator(ProxyDataUpdateCoordinator):
         }
 
 
+# ── HAProxy ───────────────────────────────────────────────────────────────────
+
+# The ``type`` column of the statistics.
+HAPROXY_BACKEND, HAPROXY_SERVER, HAPROXY_LISTENER = "1", "2", "3"
+
+
+class HaproxyDataUpdateCoordinator(ProxyDataUpdateCoordinator):
+    """HAProxy coordinator, over its statistics page (read-only).
+
+    A backend with servers is a rule, under its own name: the statistics tell neither the host names (they are in the
+    frontends' ACLs) nor TLS. The addresses are only given to a page with ``stats show-legends`` or ``stats admin``:
+    else the server's name stands for its target. The version comes from the page itself, once an hour.
+    """
+
+    proxy_type = PROXY_HAPROXY
+    client: HaproxyClient
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, client: HaproxyClient) -> None:
+        super().__init__(hass, entry, client)
+        self._version_checked: float | None = None
+
+    def _rows(self, kind: str) -> list[dict[str, str]]:
+        return [row for row in self._previous("stats") if row.get("type") == kind]
+
+    def _servers(self) -> dict[str, list[dict[str, str]]]:
+        """The servers of each backend, in the order of the configuration."""
+        servers: dict[str, list[dict[str, str]]] = {row["pxname"]: [] for row in self._rows(HAPROXY_BACKEND)}
+        for row in self._rows(HAPROXY_SERVER):
+            servers.setdefault(row["pxname"], []).append(row)
+        # A backend without servers only redirects, or is the statistics page itself.
+        return {name: rows for name, rows in servers.items() if rows}
+
+    @staticmethod
+    def _in_maintenance(server: dict[str, str]) -> bool:
+        return server.get("status", "").startswith("MAINT")
+
+    @property
+    def running(self) -> bool:
+        return bool(self._previous("stats"))
+
+    @property
+    def tls_enabled(self) -> bool | None:
+        return None
+
+    @property
+    def port(self) -> int | None:
+        """The HTTPS port among the listeners (``option socket-stats``), else the first one; None when not told."""
+        addresses = [row.get("addr", "").rsplit(":", 1)[-1] for row in self._rows(HAPROXY_LISTENER)]
+        ports = [int(port) for port in addresses if port.isdigit()]
+        return 443 if 443 in ports else next(iter(ports), None)
+
+    @property
+    def version(self) -> str | None:
+        return self._data().get("version")
+
+    def rules(self) -> list[dict[str, Any]]:
+        rules = []
+        for name, servers in self._servers().items():
+            active = [s for s in servers if not self._in_maintenance(s)]
+            # The server that takes the traffic: the first one up, a backup last.
+            first = min(
+                active or servers, key=lambda s: (s.get("bck") == "1", not s.get("status", "").startswith("UP"))
+            )
+            rules.append(
+                {
+                    "domain": name,
+                    "target": first.get("addr") or first.get("svname", "?"),
+                    "enabled": bool(active),
+                    "tls": False,
+                }
+            )
+        return rules
+
+    def upstream_checks(self, domain: str) -> list[dict[str, Any]]:
+        """Last health check of the servers of a backend; a server without a check, or in maintenance, has none."""
+
+        def number(value: str | None) -> int | None:
+            return int(value) if value and value.isdigit() else None
+
+        return [
+            {
+                "url": server.get("addr") or server.get("svname", "?"),
+                # "UP 1/3" is going down, "DOWN 1/2" coming back; NOLB and DRAIN answer but take no new session.
+                "online": not server.get("status", "").startswith("DOWN"),
+                "status_code": number(server.get("check_code")),
+                "latency_ms": number(server.get("check_duration")),
+                "checked": None,
+            }
+            for server in self._servers().get(domain, [])
+            if server.get("status") and server["status"] != "no check" and not self._in_maintenance(server)
+        ]
+
+    async def _async_update_data(self) -> dict[str, Any]:
+        version = self.version
+        try:
+            stats = await self.client.fetch_stats()
+            if self._version_checked is None or time.monotonic() - self._version_checked >= VERSION_POLL_SECONDS:
+                try:
+                    version = await self.client.fetch_version()
+                    self._version_checked = time.monotonic()
+                except ProxyAuthError:
+                    raise
+                except ProxyError as err:
+                    _LOGGER.debug("HAProxy: version not read: %s", err)
+        except ProxyAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except ProxyError as err:
+            raise UpdateFailed(str(err)) from err
+        self.proxy_list_loaded = True
+        return {"stats": stats, "version": version}
+
+
 COORDINATORS: dict[str, type[ProxyDataUpdateCoordinator]] = {
     PROXY_ZORAXY: ZoraxyDataUpdateCoordinator,
     PROXY_TRAEFIK: TraefikDataUpdateCoordinator,
     PROXY_NPM: NpmDataUpdateCoordinator,
+    PROXY_HAPROXY: HaproxyDataUpdateCoordinator,
 }

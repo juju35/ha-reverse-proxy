@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Alleen uitschakelen voor een HTTPS-adres met een zelfondertekend certificaat.",
           "username": "Het e-mailadres waarmee je inlogt bij Nginx Proxy Manager (een account zonder tweestapsverificatie)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Configuratie",
+        "data": {
+          "host": "Statistiekenpagina van HAProxy (URL)",
+          "username": "Gebruikersnaam",
+          "password": "Wachtwoord",
+          "scan_interval": "Vernieuwingsinterval (seconden)",
+          "verify_ssl": "TLS-certificaat verifiëren"
+        },
+        "data_description": {
+          "verify_ssl": "Alleen uitschakelen voor een HTTPS-adres met een zelfondertekend certificaat.",
+          "username": "Alleen als de pagina om een aanmelding vraagt (stats auth); anders leeg laten."
         }
       },
       "reauth_confirm": {

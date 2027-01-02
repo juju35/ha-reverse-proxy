@@ -1,4 +1,4 @@
-"""Constants for the Reverse Proxy integration (Zoraxy, Traefik, Nginx Proxy Manager)."""
+"""Constants for the Reverse Proxy integration (Zoraxy, Traefik, Nginx Proxy Manager, HAProxy)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ CONF_VERIFY_SSL = "verify_ssl"
 PROXY_ZORAXY = "zoraxy"
 PROXY_TRAEFIK = "traefik"
 PROXY_NPM = "nginx_proxy_manager"
-PROXY_TYPES = (PROXY_ZORAXY, PROXY_TRAEFIK, PROXY_NPM)
+PROXY_HAPROXY = "haproxy"
+PROXY_TYPES = (PROXY_ZORAXY, PROXY_TRAEFIK, PROXY_NPM, PROXY_HAPROXY)
 
 # Brand name, default address and device info of each supported reverse proxy.
 PROXIES: dict[str, dict[str, str]] = {
@@ -46,6 +47,13 @@ PROXIES: dict[str, dict[str, str]] = {
         "manufacturer": "jc21",
         "model": "Nginx Proxy Manager",
     },
+    PROXY_HAPROXY: {
+        "name": "HAProxy",
+        "default_host": "http://haproxy.local:8404/stats",
+        "device_name": "HAProxy",
+        "manufacturer": "HAProxy Technologies",
+        "model": "HAProxy",
+    },
 }
 
 SERVICE_TOGGLE_PROXY_RULE = "toggle_proxy_rule"
@@ -64,11 +72,13 @@ FEATURES: dict[str, frozenset[str]] = {
     # Nginx Proxy Manager: proxy hosts on/off, Let's Encrypt renewal, redirection hosts, access lists; no global
     # option to switch (the HTTPS redirect is per host) and no upstream health check, hence no upstream sensor.
     PROXY_NPM: frozenset({"certificates", "toggle_rules", "redirects", "access_rules", "version"}),
+    # HAProxy's statistics page: its backends and the health of their servers, read-only.
+    PROXY_HAPROXY: frozenset({"version", "upstream_health"}),
 }
 
 
 def proxy_name(proxy_type: str) -> str:
-    """Brand name of a proxy type ("Zoraxy", "Traefik", "Nginx Proxy Manager")."""
+    """Brand name of a proxy type ("Zoraxy", "Traefik", "Nginx Proxy Manager", "HAProxy")."""
     return PROXIES.get(proxy_type, PROXIES[PROXY_ZORAXY])["name"]
 
 

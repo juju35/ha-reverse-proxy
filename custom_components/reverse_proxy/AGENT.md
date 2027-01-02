@@ -1,7 +1,7 @@
 # Reverse Proxy Integration — Agent Context
 
 ## Purpose
-Home Assistant custom integration (domain `reverse_proxy`, up to 1.14.x `zoraxy`) for reverse proxies: [Zoraxy](https://github.com/tobychui/zoraxy) (v3.3.2+), [Traefik](https://doc.traefik.io/traefik/operations/api/) (v2/v3) and [Nginx Proxy Manager](https://nginxproxymanager.com/) (v2).
+Home Assistant custom integration (domain `reverse_proxy`, up to 1.14.x `zoraxy`) for reverse proxies: [Zoraxy](https://github.com/tobychui/zoraxy) (v3.3.2+), [Traefik](https://doc.traefik.io/traefik/operations/api/) (v2/v3), [Nginx Proxy Manager](https://nginxproxymanager.com/) (v2) and [HAProxy](https://www.haproxy.org/) (statistics page).
 Polls the proxy's REST API and exposes entities for monitoring and, for Zoraxy and Nginx Proxy Manager, control.
 
 ## Architecture
@@ -9,8 +9,8 @@ Polls the proxy's REST API and exposes entities for monitoring and, for Zoraxy a
 ```
 custom_components/reverse_proxy/
 ├── __init__.py          # Setup, migration (1.x → 2.1), take-over of `zoraxy` entries, card registration, toggle_proxy_rule service
-├── api.py               # ProxyClient interface; ZoraxyClient (CSRF login, session expiry); TraefikClient (read-only, optional basic auth); NpmClient (bearer token)
-├── coordinator.py       # ProxyDataUpdateCoordinator interface; ZoraxyDataUpdateCoordinator; TraefikDataUpdateCoordinator; NpmDataUpdateCoordinator
+├── api.py               # ProxyClient interface; ZoraxyClient (CSRF login, session expiry); TraefikClient (read-only, optional basic auth); NpmClient (bearer token); HaproxyClient (CSV export of the statistics page)
+├── coordinator.py       # ProxyDataUpdateCoordinator interface; ZoraxyDataUpdateCoordinator; TraefikDataUpdateCoordinator; NpmDataUpdateCoordinator; HaproxyDataUpdateCoordinator
 ├── sensor.py            # Sensor entities (counts, port, version, expiry dates)
 ├── binary_sensor.py     # Binary sensors (running, TLS, option flags, cert expiry alerts, upstream health)
 ├── switch.py            # Switches (Zoraxy: HTTPS redirect, port 80, dev mode)
@@ -33,9 +33,14 @@ custom_components/reverse_proxy/
 `ProxyDataUpdateCoordinator` (coordinator.py) is what the entities and the service use; each proxy's coordinator keeps the raw API answers in `data` (diagnostics) and implements: `running`, `tls_enabled`, `port`, `version`, `flag(key)`, `rules()` → `[{domain, target, enabled, tls}]`, `rule_domains()`, `rule_enabled(domain)`, `redirects()` → `[{RedirectURL, TargetURL, StatusCode}]` (keys the card has read since 1.0), `access_rules_count`, `middlewares_count`, `cert_list`, `cert_expiry`, `upstream_checks(domain)` → `[{url, online, status_code, latency_ms, checked}]`, and the actions `set_flag`, `toggle_rule`, `renew_certificate` (raise `HomeAssistantError(not_supported)` by default). `FEATURES[proxy_type]` (const.py) decides which entities each platform creates: `controls`, `certificates`, `toggle_rules`, `redirects`, `access_rules`, `version`, `middlewares`, `upstream_health` (Zoraxy, Traefik: the upstream health binary sensors; a proxy without it has none, and those already in the registry are removed at startup). The *Proxy running* binary sensor exposes `proxy_type` and `features` for the card. Error messages take a `{proxy}` placeholder (brand name).
 
 ### Config entry
-- Version 2.1: `proxy_type` in the data (`zoraxy` / `traefik` / `nginx_proxy_manager`); 1.x entries are migrated by `async_migrate_entry` (1.1 → verify_ssl False as before). Unique id = `normalize_host(host)`.
+- Version 2.1: `proxy_type` in the data (`zoraxy` / `traefik` / `nginx_proxy_manager` / `haproxy`); 1.x entries are migrated by `async_migrate_entry` (1.1 → verify_ssl False as before). Unique id = `normalize_host(host)`.
 - `_async_adopt_legacy_entry` (async_setup_entry, Zoraxy entries): a `zoraxy` config entry (the integration up to 1.14.x) with the same host, once `custom_components/zoraxy` is gone, has its entities moved (`async_update_entity_platform`, unique ids rebuilt on the new entry id) then its device (identifiers, config entry — add and remove in two calls, one call loses the addition) to the new entry, and is removed. While the old integration is still installed nothing is moved and a warning says to remove it.
 - Config flow: `user` is a menu (`async_show_menu`) → steps `zoraxy` / `traefik`; the duplicate check is by hand so that the abort message names the proxy (`description_placeholders`) on older Home Assistant versions.
+
+## HAProxy (HaproxyClient, HaproxyDataUpdateCoordinator)
+- Read-only, from the statistics page: `<address>;csv` (rows by the `type` column: 1 backend, 2 server, 3 listener) at each poll, the page's HTML for the version once an hour. The address is the page's, its options (`;csv`, `?refresh`) cut by `page_address()`. 401/403 = refused `stats auth`.
+- A rule is a backend with servers, under its own name; `addr` only comes with `stats show-legends` or admin rights, else the server's name. Disabled when every server is in `MAINT`. TLS is never told: `tls_enabled` is None.
+- Health: `DOWN…` is offline, `no check` and `MAINT…` have no check.
 
 ## Traefik (TraefikClient, TraefikDataUpdateCoordinator)
 - Read-only API, no login: `login()` reads `/api/version` (a 401/403 means refused basic auth, no `Version` key means not a Traefik). Credentials, when given, are sent as an `Authorization: Basic` header.
@@ -159,7 +164,7 @@ proxy_url: http://zoraxy.local:8000
 - `/api/acme/obtainCert` is a GET (not POST) despite being a mutation
 - All POST API calls require `X-CSRF-Token` header (same token as login)
 - `CookieJar(unsafe=True)` is mandatory for local IP addresses
-- Tests: `pip install -r requirements_test.txt && pytest` (tests/test_init.py: Zoraxy and the take-over of `zoraxy` entries; tests/test_traefik.py: Traefik; tests/test_npm.py: Nginx Proxy Manager); `node --test test/*.test.mjs` for the card. Job `tests` runs on Python 3.14, i.e. the latest Home Assistant (2026.3+ needs Python 3.14; 3.13 would silently resolve to 2026.2) and prints its version as an annotation; job `pytest-min-ha` runs the suite on HA 2024.12.0. An autouse fixture (`tests/conftest.py`, `no_deprecated_calls`) fails any test during which Home Assistant reports a deprecated call naming `reverse_proxy`, and CI turns those reports into annotations. Never look a device up with `DeviceRegistry.async_get_device` (deprecated in 2026.8; `async_get_device_by_identifier` doesn't exist on 2024.12): go through the entities' `device_id`. The http fixture patch only applies where `start_http_server_and_save_config` still exists (gone in 2026.10).
+- Tests: `pip install -r requirements_test.txt && pytest` (tests/test_init.py: Zoraxy and the take-over of `zoraxy` entries; tests/test_traefik.py: Traefik; tests/test_npm.py: Nginx Proxy Manager; tests/test_haproxy.py: HAProxy); `node --test test/*.test.mjs` for the card. Job `tests` runs on Python 3.14, i.e. the latest Home Assistant (2026.3+ needs Python 3.14; 3.13 would silently resolve to 2026.2) and prints its version as an annotation; job `pytest-min-ha` runs the suite on HA 2024.12.0. An autouse fixture (`tests/conftest.py`, `no_deprecated_calls`) fails any test during which Home Assistant reports a deprecated call naming `reverse_proxy`, and CI turns those reports into annotations. Never look a device up with `DeviceRegistry.async_get_device` (deprecated in 2026.8; `async_get_device_by_identifier` doesn't exist on 2024.12): go through the entities' `device_id`. The http fixture patch only applies where `start_http_server_and_save_config` still exists (gone in 2026.10).
 - `asyncio.timeout` is used (Python 3.11+ native); no `async_timeout` dependency
 
 ## Translations

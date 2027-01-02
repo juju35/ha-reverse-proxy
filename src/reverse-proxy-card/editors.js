@@ -76,7 +76,7 @@ export class ReverseProxyCardEditor extends HTMLElement {
     // The labels follow the language picked in the editor: rebuilt only when they change, the translated schema
     // included, e.g. once the language's translations have loaded after a first render in English.
     const lang = ReverseProxyCard.langOfHass(this._hass, this._config);
-    const t = (key) => ReverseProxyCard.I18N[lang][key]?.replaceAll("{proxy}", "Zoraxy / Traefik / Nginx Proxy Manager");
+    const t = (key) => ReverseProxyCard.I18N[lang][key]?.replaceAll("{proxy}", "Zoraxy / Traefik / Nginx Proxy Manager / HAProxy");
     const schema = this.constructor.schema(t);
     const key = JSON.stringify([lang, schema, t("ed_entity_prefix")]);
     if (key !== this._schemaKey) {
@@ -136,10 +136,10 @@ for (const [tag, cls] of [
 window.customCards = window.customCards || [];
 if (!customElements.get("reverse-proxy-card")) {
   pickerDefine("reverse-proxy-card", ReverseProxyCard);
-  window.customCards.push({ type: "reverse-proxy-card", name: "Reverse Proxy Card", description: "Status, controls, certificates and proxy rules of a Zoraxy, Traefik or Nginx Proxy Manager reverse proxy", preview: true, documentationURL: DOC_URL });
+  window.customCards.push({ type: "reverse-proxy-card", name: "Reverse Proxy Card", description: "Status, controls, certificates and proxy rules of a Zoraxy, Traefik, Nginx Proxy Manager or HAProxy reverse proxy", preview: true, documentationURL: DOC_URL });
   console.info(`%c REVERSE-PROXY-CARD %c v${REVERSE_PROXY_CARD_VERSION} `, "color:#bfdbfe;background:#0f172a;font-weight:700", "color:#0f172a;background:#bfdbfe");
 }
 if (!customElements.get("reverse-proxy-mini-card")) {
   pickerDefine("reverse-proxy-mini-card", ReverseProxyMiniCard);
-  window.customCards.push({ type: "reverse-proxy-mini-card", name: "Reverse Proxy Mini Card", description: "Zoraxy, Traefik or Nginx Proxy Manager status, rules and alerts on two lines, with a detail button showing the full card", preview: true, documentationURL: DOC_URL });
+  window.customCards.push({ type: "reverse-proxy-mini-card", name: "Reverse Proxy Mini Card", description: "Zoraxy, Traefik, Nginx Proxy Manager or HAProxy status, rules and alerts on two lines, with a detail button showing the full card", preview: true, documentationURL: DOC_URL });
 }

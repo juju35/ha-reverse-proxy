@@ -6,7 +6,8 @@
         "menu_options": {
           "zoraxy": "Zoraxy",
           "traefik": "Traefik",
-          "nginx_proxy_manager": "Nginx Proxy Manager"
+          "nginx_proxy_manager": "Nginx Proxy Manager",
+          "haproxy": "HAProxy"
         }
       },
       "zoraxy": {
@@ -48,6 +49,20 @@
         "data_description": {
           "verify_ssl": "Isključi samo za HTTPS adresu sa samopotpisanim sertifikatom.",
           "username": "Adresa e-pošte kojom se prijavljujete u Nginx Proxy Manager (nalog bez dvofaktorske potvrde identiteta)."
+        }
+      },
+      "haproxy": {
+        "title": "HAProxy - Konfiguracija",
+        "data": {
+          "host": "HAProxy stranica statistike (URL)",
+          "username": "Korisničko ime",
+          "password": "Lozinka",
+          "scan_interval": "Interval osvežavanja (sekunde)",
+          "verify_ssl": "Proveri TLS sertifikat"
+        },
+        "data_description": {
+          "verify_ssl": "Isključi samo za HTTPS adresu sa samopotpisanim sertifikatom.",
+          "username": "Samo ako stranica traži prijavu (stats auth); u suprotnom ostavite prazno."
         }
       },
       "reauth_confirm": {
